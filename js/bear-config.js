@@ -11,7 +11,7 @@
   var cfg = global.BearConfig || {};
 
   // ===== 百炼直连参数 =====
-  var API_KEY = 'sk-ws-H.PXRRELX.wREr.MEYCIQDsVDGM5mWL0u__mEGjJ-UyBHa3ESTUHRWPjFbEwXE0FAIhAIG9oznNP3Wdd8my_aoam6mdYuvFyaFh3IkS59DCFk9y';
+  var API_KEY = 'sk-ws-H.XMDLPRH.DEnz.MEUCIQD3_bFm9qjNhOLjxDaN_MCuYN9XUQT8Ohb11374zULnuQIgcj1rEOWym_ncRtzWsL46yXLQ94LTVBL-71xKmFw9p8w';
   var API_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
   var MODEL = 'qwen-plus';
 
