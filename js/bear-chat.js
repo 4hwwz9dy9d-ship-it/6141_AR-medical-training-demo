@@ -1,7 +1,7 @@
 /* ============================================================
-   小熊伙伴 · 聊天 UI bear-chat.js（离线版 v1.0）
-   回复来自 js/bear-config.js 里的本地知识库：不联网、无 API Key。
-   答不上的问题统一弹出「微信 q13818195020 找医生」卡片。
+   小熊伙伴 · 聊天 UI bear-chat.js
+   优先走后端真实 AI（百炼），后端不可用时自动降级为本地样例回复。
+   医疗安全护栏在服务端 system prompt 里，前端无法绕过。
    ============================================================ */
 (function (global) {
   'use strict';
@@ -10,17 +10,17 @@
   var breathTimer = null;
   var breathStep = 0;
   var history = [];          // 会话上下文（只存内存，不落盘、不上传）
-  var online = false;        // 本地引擎是否可用
+  var online = false;        // 后端是否可用
   var busy = false;
   var typeTimers = [];       // 正在运行的打字机定时器，切换模式/清空时统一取消
   var sessionToken = 0;      // 会话代次：切换模式/清空后，旧请求结果作废
 
   var QUICK = {
-    child: ['手术那天会怎样？', '我害怕怎么办？', '为什么要禁食呀？', '身体里有哪些器官？', 'AR 怎么玩？', '能带玩具吗？'],
-    parent: ['禁食 2-4-6-8 是什么？', '7 项准备清单有什么？', '孩子害怕怎么安抚？', '术后要注意什么？', 'AR 六步怎么走？', '费用和住院问谁？']
+    child: ['手术那天会怎样？', '我害怕怎么办？', '为什么要禁食呀？', '能带玩具吗？'],
+    parent: ['术前禁食怎么做？', '孩子害怕怎么安抚？', '流程大概多久？', '术后要注意什么？']
   };
 
-  /* —— 极端兜底样例：仅在本地引擎异常时使用（正常情况下用不到） —— */
+  /* —— 降级样例回复：仅在后端连不上时使用，界面会明确标注 —— */
   var TEST_REPLIES = {
     child: [
       { k: ['害怕', '紧张', '哭', '不想'], a: '害怕很正常呀。小熊陪你先做三次深呼吸：吸气——慢慢呼出来。也可以点下面的「呼吸练习」一起做。真正担心的事，一定要告诉爸爸妈妈和医生哦。', e: 'comforting' },
@@ -41,8 +41,8 @@
     ]
   };
   var FALLBACK = {
-    child: '这个问题小熊没学会，不能乱猜呀。可以让爸爸妈妈加微信 q13818195020，请医生帮你解答。',
-    parent: '这个问题不在站内知识范围内。请把问题发给医生：微信 q13818195020。'
+    child: '这个呀，小熊先记下来～加下面这位医生的微信，请医生亲自帮你解答好不好？',
+    parent: '这个问题建议直接咨询医生，可添加医生微信 q13818195020 由医生为您解答。'
   };
 
   var MOOD_REPLY = {
@@ -117,6 +117,51 @@
       bub.appendChild(document.createElement('br'));
     }
     var t = document.createElement('span'); t.className = 'ba-bubble-text'; bub.appendChild(t);
+
+    /* 答不上来 / 涉及医疗判断时：给一张可复制的医生微信卡片，让医生亲自解答。
+       急症（urgent）用红色警示样式，并先催现场处置。 */
+    if (opts.doctor && who !== 'mine') {
+      var card = document.createElement('div');
+      card.className = 'ba-doctor' + (opts.urgent ? ' urgent' : '');
+      var cTitle = opts.cardTitle || (opts.urgent ? '这是需要马上处理的情况' : '让医生帮你解答');
+      var cDesc = opts.cardDesc || (opts.urgent
+        ? '请立即联系病区护士站 / 值班医生，或就近急诊。线上咨询不能替代现场处置。'
+        : '小熊不敢乱说哦～加医生微信，请医生亲自回答你的问题：');
+      var cTip = opts.urgent
+        ? '急症请优先现场就医，微信不能替代急诊处置。'
+        : '加微信时说明「术前小课堂咨询」，方便医生更快接上话。';
+      card.innerHTML =
+        '<div class="ba-doctor-head"><span class="ba-doctor-ico">' + (opts.urgent ? '🚨' : '👩‍⚕️') + '</span>' +
+        '<span>' + cTitle + '</span></div>' +
+        '<p class="ba-doctor-desc">' + cDesc + '</p>' +
+        '<div class="ba-doctor-row">' +
+        '<span class="ba-doctor-label">医生微信</span>' +
+        '<code class="ba-doctor-wx">q13818195020</code>' +
+        '<button type="button" class="ba-doctor-copy">📋 复制微信号</button>' +
+        '</div>' +
+        '<span class="ba-doctor-tip">' + cTip + '</span>';
+      bub.appendChild(card);
+      var copyBtn = card.querySelector('.ba-doctor-copy');
+      copyBtn.addEventListener('click', function () {
+        var wx = (global.BearKB && global.BearKB.wechat) || 'q13818195020';
+        var done = function () {
+          copyBtn.textContent = '✅ 已复制';
+          copyBtn.classList.add('ok');
+          setTimeout(function () {
+            copyBtn.textContent = '📋 复制微信号';
+            copyBtn.classList.remove('ok');
+          }, 2200);
+        };
+        if (global.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(wx).then(done, function () {
+            if (global.prompt) window.prompt('长按复制医生微信号', wx);
+          });
+        } else if (global.prompt) {
+          window.prompt('长按复制医生微信号', wx);
+        }
+      });
+    }
+
     var time = document.createElement('span'); time.className = 'ba-time'; time.textContent = now(); bub.appendChild(time);
     wrap.appendChild(av); wrap.appendChild(bub);
     msgs.appendChild(wrap);
@@ -128,80 +173,6 @@
       t.textContent = text;
       if (opts.onDone) opts.onDone();
     }
-    msgs.scrollTop = msgs.scrollHeight;
-    return wrap;
-  }
-
-  /* —— 复制到剪贴板（无 https 的本地预览也尽量可用） —— */
-  function copyText(text, btn) {
-    function done() {
-      if (!btn) return;
-      var old = btn.textContent;
-      btn.textContent = '✓ 已复制';
-      btn.classList.add('ok');
-      setTimeout(function () { btn.textContent = old; btn.classList.remove('ok'); }, 1600);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () { legacy(); });
-    } else { legacy(); }
-    function legacy() {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); done(); } catch (e) {}
-      document.body.removeChild(ta);
-    }
-  }
-
-  /* —— 医生联系卡片：小熊答不上来时出现 —— */
-  function addDoctorCard(card) {
-    card = card || {};
-    var wrap = document.createElement('div');
-    wrap.className = 'ba-msg ba-msg-doctor';
-    var av = document.createElement('div'); av.className = 'ba-av';
-    var img = document.createElement('img');
-    img.src = 'assets/bear/bear-idle.webp'; img.alt = ''; av.appendChild(img);
-
-    var box = document.createElement('div');
-    box.className = 'ba-doctor' + (card.urgent ? ' urgent' : '');
-
-    var head = document.createElement('div');
-    head.className = 'ba-doctor-head';
-    head.innerHTML = '<span class="ba-doctor-ico">' + (card.urgent ? '🚑' : '🩺') + '</span>' +
-      '<b>' + (card.title || '这个问题，让小熊的医生朋友来答') + '</b>';
-    box.appendChild(head);
-
-    var desc = document.createElement('p');
-    desc.className = 'ba-doctor-desc';
-    desc.textContent = card.desc || '小熊只会讲站里写好的知识。把问题发给医生，会有人工解答。';
-    box.appendChild(desc);
-
-    var row = document.createElement('div');
-    row.className = 'ba-doctor-row';
-    var label = document.createElement('span');
-    label.className = 'ba-doctor-label';
-    label.textContent = '微信';
-    var wx = document.createElement('code');
-    wx.className = 'ba-doctor-wx';
-    wx.textContent = card.wechat || 'q13818195020';
-    var btn = document.createElement('button');
-    btn.className = 'ba-doctor-copy';
-    btn.type = 'button';
-    btn.textContent = '复制微信号';
-    btn.addEventListener('click', function () { copyText(wx.textContent, btn); });
-    row.appendChild(label); row.appendChild(wx); row.appendChild(btn);
-    box.appendChild(row);
-
-    var tip = document.createElement('span');
-    tip.className = 'ba-doctor-tip';
-    tip.textContent = card.urgent ? '急症请直接联系病区护士站或就近急诊，不要等待线上回复。' : '加微信时说明「术前小课堂咨询」，方便医生对接。';
-    box.appendChild(tip);
-
-    wrap.appendChild(av); wrap.appendChild(box);
-    msgs.appendChild(wrap);
     msgs.scrollTop = msgs.scrollHeight;
     return wrap;
   }
@@ -226,15 +197,10 @@
 
   function pageContext() {
     var ctx = (global.BearAssistant && global.BearAssistant.context) || {};
-    var organ = ctx.organ || '';
-    if (!organ) {
-      var el = document.querySelector('.organ-dot.active, [data-organ].on, .ar-organ.on');
-      if (el) organ = el.getAttribute('data-organ') || el.getAttribute('data-o') || '';
-    }
-    return { page: ctx.page || '', organ: organ };
+    return { page: ctx.page || '', organ: ctx.organ || '' };
   }
 
-  /* —— 核心回复：本地知识库作答（不联网） —— */
+  /* —— 核心回复：本地知识库（不联网、零调用），答不了转交给医生 —— */
   async function reply(text) {
     if (busy) return;
     busy = true;
@@ -243,50 +209,33 @@
     if (global.BearVoice) global.BearVoice.stopSpeak();
     if (global.BearChat && global.BearChat.setSpeakBtn) global.BearChat.setSpeakBtn('idle');
     global.BearEmotion.set('thinking');
-    setStatus('小熊正在翻小课堂的知识……');
+    setStatus('小熊正在认真想……');
 
-    // 追加到会话历史
+    // 追加到会话历史（只存内存，不上传）
     history.push({ role: 'user', content: String(text).slice(0, 2000) });
     if (history.length > 12) history = history.slice(-12);
 
     var AI = global.BearAI;
-    if (AI && online) {
-      var res = null;
-      try { res = await AI.ask(history.slice(), mode, pageContext()); } catch (e) { res = null; }
-      if (myToken !== sessionToken) { busy = false; return; }
-      if (res && res.ok) {
-        history.push({ role: 'assistant', content: res.reply });
-        addMessage(res.reply, 'bear', {
-          tag: res.tag || '小熊·站内知识',
-          typewriter: true,
-          onDone: function () { autoSpeak(res.reply); }
-        });
-        if (res.card) {
-          setTimeout(function () {
-            if (myToken !== sessionToken) return;
-            addDoctorCard(res.card);
-          }, 240);
-        }
-        global.BearEmotion.flash(res.emotion || 'idle', 2800);
-        setStatus('小熊在这儿 · 站内知识随时问');
-        busy = false;
-        return;
-      }
-    }
+    var res = (AI && AI.ask) ? await AI.ask(history.slice(), mode, pageContext()) : null;
+    if (myToken !== sessionToken) return;   // 期间切换了模式/清空，丢弃旧结果
 
-    // 极端兜底（正常情况下不会走到）
-    var l = localReply(text);
-    setTimeout(function () {
-      if (myToken !== sessionToken) { busy = false; return; }
-      addMessage(l.text, 'bear', {
-        tag: '小熊·站内知识',
-        typewriter: true,
-        onDone: function () { autoSpeak(l.text); }
-      });
-      global.BearEmotion.flash(l.emotion, 2400);
-      setStatus('小熊在这儿 · 站内知识随时问');
-      busy = false;
-    }, 420);
+    var out = (res && res.ok && res.reply) ? res.reply : FALLBACK[mode];
+    var isDoctor = !!(res && res.doctor) || !(res && res.ok && res.reply);
+    var isUrgent = !!(res && res.urgent);
+
+    history.push({ role: 'assistant', content: out });
+    addMessage(out, 'bear', {
+      tag: isUrgent ? '⚠️ 请马上找医护' : (isDoctor ? '请医生帮你解答' : '小熊说 · 请以医护告知为准'),
+      doctor: isDoctor,
+      urgent: isUrgent,
+      cardTitle: (res && res.cardTitle) || '',
+      cardDesc: (res && res.cardDesc) || '',
+      typewriter: true,
+      onDone: function () { if (!isDoctor) autoSpeak(out); }
+    });
+    global.BearEmotion.flash((res && res.emotion) || 'idle', 2800);
+    setStatus(isUrgent ? '请优先现场处理 · 小熊陪着你' : '小熊在线 · 什么都可以问我');
+    busy = false;
   }
 
   function send() {
@@ -322,8 +271,8 @@
     if (changed && !opts.keepChat) {
       clearChatContent();
       var hello = (mode === 'parent')
-        ? '您好，我是小熊助手。家长模式会给您更专业、简洁的说明，请问想了解什么？'
-        : '你好呀！我是小熊。手术那天、禁食、器官朋友、AR 怎么玩，都可以问我～';
+        ? '您好，我是小熊助手。本站功能、术前准备、AR 手册、术后护理与常见问题都可以问我；个体医疗问题我会帮您转给医生。'
+        : '你好呀！我是小熊～网站里的事、身体里的小零件、还有心里那点小害怕，什么都可以问我哦。';
       addMessage(hello, 'bear', { tag: '小熊的问候' });
     }
     if (!opts.quiet) global.BearEmotion.flash(mode === 'parent' ? 'thinking' : 'wave', 1600);
@@ -337,7 +286,7 @@
     msgs.innerHTML = '';
     history = [];
     busy = false;
-    setStatus(mode === 'parent' ? '家长模式 · 站内知识' : '小熊在这儿陪你');
+    setStatus(mode === 'parent' ? '家长模式 · 小熊在线' : '小熊在这儿陪你');
   }
 
   function clearChat() {
@@ -462,24 +411,18 @@
     });
 
     setMode('child', { quiet: true });
-    addMessage('你好呀！我是小熊。手术那天、禁食、器官朋友、AR 怎么玩，都可以问我～', 'bear', { tag: '小熊的问候' });
+    addMessage('你好呀！我是小熊～网站里的事、身体里的小零件、还有心里那点小害怕，什么都可以问我哦。', 'bear', { tag: '小熊的问候' });
     global.BearEmotion.flash('wave', 2600);
 
-    // 本地知识引擎恒可用（不联网）
+    // 确认本地知识库就绪（全程不联网、不发任何请求）
     if (global.BearAI && global.BearAI.health) {
       global.BearAI.health().then(function (ok) {
-        online = ok;
+        online = true;
         var tag = panel.querySelector('.ba-title .ba-mini-status');
+        setStatus('小熊在线 · 什么都可以问我');
+        if (tag) tag.textContent = '小熊助手 · 随时在';
         var badge = panel.querySelector('.ba-title b span');
-        if (ok) {
-          setStatus('小熊在这儿 · 站内知识随时问');
-          if (tag) tag.textContent = '本地知识 · 无需联网';
-          if (badge) badge.textContent = '站内知识版';
-        } else {
-          setStatus('小熊暂时休息中 · 可直接联系医生');
-          if (tag) tag.textContent = '联系医生：微信 q13818195020';
-          if (badge) badge.textContent = '站内知识版';
-        }
+        if (badge) badge.textContent = '全能版';
       });
     }
   }

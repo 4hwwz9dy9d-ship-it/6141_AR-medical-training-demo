@@ -113,7 +113,12 @@
     try { if (synth) synth.cancel(); } catch (e) {}
 
     // ① 固定文本命中预置温柔语音：优先本地 MP3，彻底避开机械音
-    var M = global.BearChatVoiceMap || {};
+    // 合并两套预置温柔语音：71 条儿童话术库 + 固定聊天话术，命中即播放本地 MP3
+    var M = {}, k;
+    var PM = global.BearPhraseVoiceMap || {};
+    var CM = global.BearChatVoiceMap || {};
+    for (k in PM) if (Object.prototype.hasOwnProperty.call(PM, k)) M[k] = PM[k];
+    for (k in CM) if (Object.prototype.hasOwnProperty.call(CM, k)) M[k] = CM[k];
     if (M[content]) { speaking = true; return playPreset(M[content], content, onend, seq); }
 
     var C = global.BearConfig || {};
