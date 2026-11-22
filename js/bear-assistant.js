@@ -71,8 +71,8 @@
     var miniImg = document.createElement('img'); miniImg.src = IMG; miniImg.alt = '';
     mini.appendChild(miniImg);
     var title = el('div', 'ba-title');
-    title.innerHTML = '<b>小熊伙伴 <span style="font-size:10px;color:#a04a33">AI 版</span></b>' +
-      '<span class="ba-mini-status">正在连接……</span>';
+    title.innerHTML = '<b>小熊伙伴 <span style="font-size:10px;color:#a04a33">站内知识版</span></b>' +
+      '<span class="ba-mini-status">正在唤醒小熊……</span>';
     var spacer = el('div', 'ba-spacer');
     var closeBtn = el('button', 'ba-icon-btn ba-close', '✕');
     closeBtn.type = 'button'; closeBtn.setAttribute('aria-label', '关闭聊天窗口');

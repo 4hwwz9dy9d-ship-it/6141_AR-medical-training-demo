@@ -210,3 +210,44 @@
   .ba-panel,.ba-hint,.ba-overlay,.ba-msg{transition:none;animation:none}
   .ba-breath-circle{transition:none}
 }
+
+/* ============================================================
+   医生联系卡（本地知识版新增）：小熊答不上来时出现
+   ============================================================ */
+.ba-msg-doctor{max-width:92%}
+.ba-doctor{
+  flex:1;min-width:0;animation:ba-in .28s ease-out;
+  background:linear-gradient(180deg,#ffffff,#f7fcff);
+  border:2px solid #cfe8f5;border-left:5px solid var(--ba-coral);
+  border-radius:16px 16px 16px 6px;padding:11px 13px;
+  box-shadow:0 8px 22px rgba(61,79,92,.1);
+}
+.ba-doctor.urgent{background:linear-gradient(180deg,#fff8f5,#ffffff);border-color:#ffd2c6;border-left-color:#e8543c}
+.ba-doctor-head{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:900;color:#2e6f94;line-height:1.4}
+.ba-doctor-ico{
+  width:24px;height:24px;border-radius:50%;background:#eaf7fd;flex:none;
+  display:flex;align-items:center;justify-content:center;font-size:13px;
+}
+.ba-doctor.urgent .ba-doctor-ico{background:#ffe9e3}
+.ba-doctor-desc{margin:6px 0 9px;font-size:12.5px;line-height:1.65;color:#4a6274}
+.ba-doctor-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ba-doctor-label{font-size:11px;font-weight:800;color:#7f9aab}
+.ba-doctor-wx{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12.5px;font-weight:800;color:#2e7a63;letter-spacing:.2px;
+  background:rgba(127,216,190,.2);border:1.5px dashed rgba(93,180,221,.55);
+  border-radius:9px;padding:4px 9px;
+}
+.ba-doctor-copy{
+  font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:999px;
+  background:linear-gradient(135deg,#8fd9c2,#5db4dd);color:#fff;
+  box-shadow:0 3px 10px rgba(93,180,221,.35);transition:.2s;
+}
+.ba-doctor-copy:hover{transform:translateY(-1px)}
+.ba-doctor-copy.ok{background:linear-gradient(135deg,#7fd8be,#4fae8b)}
+.ba-doctor-tip{display:block;margin-top:8px;font-size:11px;line-height:1.6;color:#8aa2b2}
+.ba-doctor.urgent .ba-doctor-tip{color:#b4543c;font-weight:700}
+@media(max-width:380px){
+  .ba-doctor-wx{font-size:11.5px}
+  .ba-doctor-head{font-size:12.5px}
+}
